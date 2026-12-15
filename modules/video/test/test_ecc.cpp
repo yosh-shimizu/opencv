@@ -531,6 +531,41 @@ TEST(Video_ECC_Test_Compute, self_correlation_high_16u) {
     EXPECT_NEAR(computeECC(image, image), 1.0, 1e-6);
 }
 
+// The numerator and the norms must accumulate alike, or a nearly flat image drifts from 1.
+TEST(Video_ECC_Test_Compute, self_correlation_sparse_8uc3) {
+    Mat image(64, 64, CV_8UC3, Scalar::all(150));
+    for (int i = 0; i < 7; ++i)
+        image.at<Vec3b>(9 * i, 5 * i) = Vec3b(151, 151, 151);
+    EXPECT_NEAR(computeECC(image, image), 1.0, 1e-9);
+    Mat mask = Mat::zeros(image.size(), CV_8U);
+    mask(Rect(0, 0, 60, 60)).setTo(1);
+    EXPECT_NEAR(computeECC(image, image, mask), 1.0, 1e-9);
+}
+
+// Taking the square roots separately avoids overflow or underflow in the product of squared norms.
+TEST(Video_ECC_Test_Compute, self_correlation_extreme_64f) {
+    for (double scale : {1e100, 1e-100}) {
+        Mat image(1, 4, CV_64F);
+        for (int i = 0; i < image.cols; ++i)
+            image.at<double>(0, i) = i % 2 ? scale : -scale;
+        EXPECT_NEAR(computeECC(image, image), 1.0, 1e-9) << "scale = " << scale;
+    }
+}
+
+// CV_32F squares that leave the float range must not turn the norms into inf or 0.
+TEST(Video_ECC_Test_Compute, float_range_32f) {
+    for (double scale : {1e20, 1e-25}) {
+        Mat templateImage(64, 64, CV_32F), inputImage(64, 64, CV_32F);
+        for (int y = 0; y < 64; ++y)
+            for (int x = 0; x < 64; ++x) {
+                const float sign = (x + y) % 2 ? 1.f : -1.f;
+                templateImage.at<float>(y, x) = sign * (float)scale;
+                inputImage.at<float>(y, x) = sign;
+            }
+        EXPECT_NEAR(computeECC(templateImage, inputImage), 1.0, 1e-6) << "scale = " << scale;
+    }
+}
+
 TEST(Video_ECC_Test_Compute, accuracy) {
     Mat testImg = Mat_<float>({3, 3}, {1, 0, 0, 1, 0, 0, 1, 0, 0});
     Mat warpedImage = Mat_<float>({3, 3}, {0, 1, 0, 0, 1, 0, 0, 1, 0});
