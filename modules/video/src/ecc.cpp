@@ -298,7 +298,7 @@ double cv::computeECC(InputArray templateImage, InputArray inputImage, InputArra
         CV_Error(Error::StsUnmatchedFormats, "Both input images must have the same data type");
 
     // Zero-mean images in floating point (an integer type rounds the mean, an unsigned one clamps);
-    // norms from the same images keep computeECC(x, x) at 1 even where the mean is rounded.
+    // norms from the same images and the same dot() keep computeECC(x, x) at 1.
     const int workDepth = templateImage.depth() == CV_64F ? CV_64F : CV_32F;
     const int workType = CV_MAKETYPE(workDepth, templateImage.channels());
 
@@ -309,7 +309,8 @@ double cv::computeECC(InputArray templateImage, InputArray inputImage, InputArra
     subtract(inputImage, mean(inputImage, inputMask), inputImage_zeromean, inputMask, workDepth);
 
     return templateImage_zeromean.dot(inputImage_zeromean) /
-           (norm(templateImage_zeromean) * norm(inputImage_zeromean));
+           (std::sqrt(templateImage_zeromean.dot(templateImage_zeromean)) *
+            std::sqrt(inputImage_zeromean.dot(inputImage_zeromean)));
 }
 
 
