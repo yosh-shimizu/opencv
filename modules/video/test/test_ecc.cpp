@@ -350,8 +350,7 @@ void CV_ECC_BigPictureTest::run(int)
         roiMask0 = imread(string(ts->get_data_path()) + "shared/halmosh0mask.png", IMREAD_GRAYSCALE);
         roiMask1 = imread(string(ts->get_data_path()) + "shared/halmosh2mask.png", IMREAD_GRAYSCALE);
         readError = largeGray0.empty() || largeGray1.empty() || roiMask0.empty() || roiMask1.empty();
-        // The estimate with the sample mask in the sums.  Running this pair with
-        // the reference mask only lands within 8e-4 L1 of it.
+        // The estimate with both masks; with the reference mask alone it is 0.25 L1 away.
         expectedRes = (Mat_<float>(3, 3) << 1.0229, 0.0608, -28.795, -0.0476, 1.032, 11.7229, 8.32e-06, 2.67e-08, 1);
     }
     else
